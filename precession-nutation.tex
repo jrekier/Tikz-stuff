@@ -1,0 +1,141 @@
+% !TeX program = lualatex
+%======================================
+%Draw the rotation, precession, and nutation of the Earth.
+%Execute from command line with:
+%$mkdir -p frames
+%
+%$for t in $(seq 0 1 360); do
+%  name=$(printf "%03d" $t)
+%
+%  pdflatex -interaction=nonstopmode -halt-on-error \
+%    -jobname=frame_$name \
+%    "\def\t{$t}\input precession-nutation"
+%
+%  pdftocairo -png -singlefile -r 200 frame_$name.pdf frames/frame_$name
+%done
+%
+%$ffmpeg -framerate 12 -pattern_type glob -i 'frames/frame_*.png' -vf palettegen palette.png
+%
+%$ffmpeg -framerate 12 -pattern_type glob -i 'frames/frame_*.png' -i palette.png \
+%-filter_complex "paletteuse=dither=bayer:bayer_scale=3" orbit_slow.gif
+%======================================
+
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage{tikz}
+\usepackage{tikz-3dplot}
+\usetikzlibrary{arrows.meta,decorations.markings}
+
+\begin{document}
+
+\tdplotsetmaincoords{70}{0} % {elev}{azim}
+
+\begin{tikzpicture}[tdplot_main_coords, line cap=round, line join=round, >=Latex]
+
+% ---- global parameters ----
+\def\a{7}
+\def\b{7}
+\def\eps{0.22}
+\def\nWaves{40}
+\providecommand{\t}{100} % overridden from CLI
+
+\def\xBall{0}
+\def\yBall{0}
+\def\zBall{-10}
+\def\rBall{1.55}
+
+% ---- "sun" motion (direction around the disk + behind/in-front cycle) ----
+\def\sunFactor{24}
+\def\sunPhase0{30}
+\pgfmathsetmacro{\sunAng}{\sunFactor*\t + \sunPhase0}
+
+% Separate front/back factor (0..1). 0 => sun behind => almost no day side.
+% (Use sin; decoupled from the in-plane direction so it doesn’t create weird caps.)
+\pgfmathsetmacro{\front}{(1+sin(\sunAng))/2}   % 0..1
+\pgfmathsetmacro{\night}{1-\front}
+
+% ---- orbit plane orientation ----
+\tdplotsetrotatedcoords{0}{0}{0}
+\tikzset{orbitplane/.style={tdplot_rotated_coords}}
+
+% ---- styles ----
+\tikzset{
+  orbitblue/.style={draw=cyan!70!blue, line width=1.4pt},
+  orbitred/.style={draw=red!90!black, line width=2.2pt},
+  vecgreen/.style={draw=green!50!black, line width=1.7pt},
+  lab/.style={font=\bfseries\Large},
+  along/.style={postaction={decorate},
+    decoration={markings, mark=at position 1 with {\arrow{Latex[length=4pt]}}}}
+}
+
+% ===== sphere center in screen coords (to keep it circular) =====
+\tdplottransformmainscreen{\xBall}{\yBall}{\zBall}
+\pgfmathsetmacro{\sxBall}{\tdplotresx}
+\pgfmathsetmacro{\syBall}{\tdplotresy}
+
+% ===== sphere with moving day/night that can disappear on far side =====
+\begin{scope}[tdplot_screen_coords]
+  % Base sphere (3D look)
+  \shade[ball color=gray!55, shading angle=135]
+    (\sxBall,\syBall) circle (\rBall);
+
+  % Night-side overlay: axis shading clipped to the disk
+  % (Dark on the "away from sun" side, transparent on sun side)
+  \begin{scope}
+    \clip (\sxBall,\syBall) circle (\rBall);
+    \path[shade,
+      shading=axis,
+      shading angle=\sunAng,
+      left color=black,
+      right color=black!0,
+      middle color=black!55,
+      opacity=0.85*\night
+    ] (\sxBall-\rBall,\syBall-\rBall) rectangle (\sxBall+\rBall,\syBall+\rBall);
+  \end{scope}
+
+  % Day-side gentle boost (optional but helps read “sunlit”)
+  \begin{scope}
+    \clip (\sxBall,\syBall) circle (\rBall);
+    \path[shade,
+      shading=axis,
+      shading angle=\sunAng,
+      left color=white!0,
+      right color=white,
+      middle color=white!25,
+      opacity=0.18*\front
+    ] (\sxBall-\rBall,\syBall-\rBall) rectangle (\sxBall+\rBall,\syBall+\rBall);
+  \end{scope}
+
+  % Outline
+  \draw[black, line width=1.4pt] (\sxBall,\syBall) circle (\rBall);
+\end{scope}
+
+% ===== orbit =====
+\begin{scope}[orbitplane]
+  \draw[orbitblue]
+    plot[domain=0:360, samples=240, variable=\ang]
+    ({\a*cos(\ang)}, {\b*sin(\ang)}, 0);
+
+  \draw[orbitred]
+    plot[domain=0:360, samples=900, variable=\ang]
+    ({(\a+\eps*cos(\nWaves*\ang))*cos(\ang)},
+     {(\b+\eps*cos(\nWaves*\ang))*sin(\ang)}, 0);
+
+  \coordinate (P) at ({(\a+\eps*cos(\nWaves*\t))*cos(\t)},
+                      {(\b+\eps*cos(\nWaves*\t))*sin(\t)}, 0);
+
+  \draw[orbitblue, along]
+    plot[domain=135:165, samples=70, variable=\ang]
+    ({\a*cos(\ang)}, {\b*sin(\ang)}, 0);
+
+  \node[lab, text=cyan!70!blue] at ({\a*cos(150)+0.35}, {\b*sin(150)+0.35}, -2) {$P$};
+  \node[lab, text=red] at (6.3, 0.2, 0) {$N$};
+\end{scope}
+
+% ===== green vector =====
+\draw[vecgreen] (P) -- (\xBall,\yBall,\zBall);
+
+\path (P) -- (\xBall,\yBall,\zBall) coordinate[pos=0.80] (Rpos);
+\node[lab, text=green!50!black] at ($(Rpos)+(-0.5,0.25,0)$) {$R$};
+
+\end{tikzpicture}
+\end{document}
