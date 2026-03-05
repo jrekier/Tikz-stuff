@@ -1,0 +1,145 @@
+\documentclass[tikz,border=5pt]{standalone}
+
+\begin{document}
+
+\begin{tikzpicture}
+
+\def\a{3}
+\def\e{0.2}
+
+% orbit
+\draw[black!80,very thick,domain=0:360,samples=300,smooth,variable=\t]
+plot ({(\a*(1-\e*\e))/(1+\e*cos(\t))*cos(\t)},
+      {(\a*(1-\e*\e))/(1+\e*cos(\t))*sin(\t)});
+
+% solstice points
+\pgfmathsetmacro{\rW}{(\a*(1-\e*\e))/(1+\e*cos(0))}
+\pgfmathsetmacro{\rU}{(\a*(1-\e*\e))/(1+\e*cos(180))}
+
+% equinox points
+\pgfmathsetmacro{\rN}{(\a*(1-\e*\e))/(1+\e*cos(90))}
+\pgfmathsetmacro{\rS}{(\a*(1-\e*\e))/(1+\e*cos(270))}
+
+% right region (spring -> fall along right arc)
+\fill[red!25]
+({\rN*cos(90)},{\rN*sin(90)})
+plot[domain=90:-90,samples=200]
+({(\a*(1-\e*\e))/(1+\e*cos(\x))*cos(\x)},
+ {(\a*(1-\e*\e))/(1+\e*cos(\x))*sin(\x)})
+-- ({\rS*cos(270)},{\rS*sin(270)})
+-- cycle;
+
+% left region (spring -> fall along left arc)
+\fill[blue!25]
+({\rN*cos(90)},{\rN*sin(90)})
+plot[domain=90:270,samples=200]
+({(\a*(1-\e*\e))/(1+\e*cos(\x))*cos(\x)},
+ {(\a*(1-\e*\e))/(1+\e*cos(\x))*sin(\x)})
+-- ({\rS*cos(270)},{\rS*sin(270)})
+-- cycle;
+
+% area labels
+\node[red!80!black] at (0.75,-1) {$A_2$};
+\node[blue!80!black] at (-2,-1) {$A_1$};
+
+% equinox chord
+\draw[red!70,thick] ({\rN*cos(90)},{\rN*sin(90)}) -- ({\rS*cos(270)},{\rS*sin(270)});
+
+% longitude of the periapsis
+\def\periapsis{103}
+
+% true equinox points
+\pgfmathsetmacro{\rSpring}{(\a*(1-\e*\e))/(1+\e*cos(\periapsis))}
+\pgfmathsetmacro{\xSpring}{\rSpring*cos(\periapsis)}
+\pgfmathsetmacro{\ySpring}{\rSpring*sin(\periapsis)}
+
+\pgfmathsetmacro{\rFall}{(\a*(1-\e*\e))/(1+\e*cos(\periapsis+180))}
+\pgfmathsetmacro{\xFall}{\rFall*cos(\periapsis+180)}
+\pgfmathsetmacro{\yFall}{\rFall*sin(\periapsis+180)}
+
+% true solstice points
+\pgfmathsetmacro{\rWinter}{(\a*(1-\e*\e))/(1+\e*cos(\periapsis-90))}
+\pgfmathsetmacro{\xWinter}{\rWinter*cos(\periapsis-90)}
+\pgfmathsetmacro{\yWinter}{\rWinter*sin(\periapsis-90)}
+
+\pgfmathsetmacro{\rSummer}{(\a*(1-\e*\e))/(1+\e*cos(\periapsis+90))}
+\pgfmathsetmacro{\xSummer}{\rSummer*cos(\periapsis+90)}
+\pgfmathsetmacro{\ySummer}{\rSummer*sin(\periapsis+90)}
+
+% true equinox chord
+\draw[green!70!black,thick] ({\xSpring},{\ySpring}) -- ({\xFall},{\yFall});
+
+% area to the left of chord
+\fill[green!25,opacity=0.80]
+({(\a*(1-\e*\e))/(1+\e*cos(\periapsis))*cos(\periapsis)},
+ {(\a*(1-\e*\e))/(1+\e*cos(\periapsis))*sin(\periapsis)})
+plot[domain=\periapsis:\periapsis+180,samples=200]
+({(\a*(1-\e*\e))/(1+\e*cos(\x))*cos(\x)},
+ {(\a*(1-\e*\e))/(1+\e*cos(\x))*sin(\x)})
+-- ({(\a*(1-\e*\e))/(1+\e*cos(\periapsis+180))*cos(\periapsis+180)},
+    {(\a*(1-\e*\e))/(1+\e*cos(\periapsis+180))*sin(\periapsis+180)})
+-- cycle;
+
+% area to the right of chord
+\fill[purple!25,opacity=0.80]
+({(\a*(1-\e*\e))/(1+\e*cos(\periapsis))*cos(\periapsis)},
+ {(\a*(1-\e*\e))/(1+\e*cos(\periapsis))*sin(\periapsis)})
+plot[domain=\periapsis:\periapsis-180,samples=200]
+({(\a*(1-\e*\e))/(1+\e*cos(\x))*cos(\x)},
+ {(\a*(1-\e*\e))/(1+\e*cos(\x))*sin(\x)})
+-- ({(\a*(1-\e*\e))/(1+\e*cos(\periapsis-180))*cos(\periapsis-180)},
+    {(\a*(1-\e*\e))/(1+\e*cos(\periapsis-180))*sin(\periapsis-180)})
+-- cycle;
+
+% area labels
+\node[purple!80!black] at (0.75,-1) {$A_2$};
+\node[green!70!black] at (-2,-1) {$A_1$};
+
+% semi-major axis
+\draw[dashed,black]
+({\rW*cos(0)},{\rW*sin(0)}) --
+({\rU*cos(180)},{\rU*sin(180)});
+
+% draw and label points
+\filldraw[red!85!black] (0,\rN) circle (0.11cm);
+\filldraw[red!85!black] (0,-\rS) circle (0.11cm);
+\filldraw[red!85!black] (\rW,0) circle (0.11cm);
+\filldraw[red!85!black] (-\rU,0) circle (0.11cm);
+
+\filldraw[green!70!black] (\xSpring,\ySpring) circle (0.11cm)
+node[above left] {spring equinox};
+\filldraw[green!70!black] (\xFall,\yFall) circle (0.11cm)
+node[below right] {fall equinox};
+\filldraw[green!70!black] (\xWinter,\yWinter) circle (0.11cm)
+node[above right] {winter solstice};
+\filldraw[green!70!black] (\xSummer,\ySummer) circle (0.11cm)
+node[below left] {summer solstice};
+
+% Earth
+\def\ang{35}
+\pgfmathsetmacro{\rE}{(\a*(1-\e*\e))/(1+\e*cos(\ang))}
+\pgfmathsetmacro{\xE}{\rE*cos(\ang)}
+\pgfmathsetmacro{\yE}{\rE*sin(\ang)}
+
+% draw Earth and position vector
+\filldraw[blue!80!black] (\xE,\yE) circle (0.1cm) node[above right] {Earth};
+\draw (0,0) -- (\xE,\yE) node[pos=0.6,below right] {$r$};
+
+% true anomaly
+\draw (0.6,0) arc[start angle=0,end angle=\ang,radius=0.6];
+\node at ({0.85*cos(\ang/2)},{0.85*sin(\ang/2)}) {$\nu$};
+
+% draw longitude of the periapsis
+\draw[green!70!black]
+(0.45,0) arc[start angle=0,end angle=\periapsis,radius=0.45];
+
+\node[green!70!black]
+at ({0.65*cos(\periapsis/1.5)},{0.65*sin(\periapsis/1.5)})
+{$\varpi$};
+
+% Sun
+\filldraw[orange!90!yellow] (0,0) circle (0.12cm) node[below right] {Sun};
+
+\end{tikzpicture}
+
+\end{document}
